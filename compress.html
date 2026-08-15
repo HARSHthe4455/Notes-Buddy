@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Press — compress to size</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="icon" href="logo.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg: #EAEBE7;
+  --panel: #FFFFFF;
+  --ink: #1B1D1F;
+  --ink-soft: #61666B;
+  --ink-faint: #9198A0;
+  --line: #D2D5D2;
+  --accent: #D9531E;
+  --accent-ink: #FFFFFF;
+  --ok: #2E7D5B;
+  --ok-soft: #DCEEE3;
+  --warn: #B4472F;
+  --warn-soft: #F4DFD8;
+  --track: #E1E3DE;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #131516;
+  --panel: #1C1F21;
+  --ink: #E9EBEA;
+  --ink-soft: #9BA1A4;
+  --ink-faint: #656B6D;
+  --line: #33383A;
+  --accent: #FF6B3D;
+  --accent-ink: #191111;
+  --ok: #57C793;
+  --ok-soft: #1D3227;
+  --warn: #E28671;
+  --warn-soft: #382019;
+  --track: #26292A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', sans-serif;
+}
+body {
+  background-image:
+    radial-gradient(var(--line) 0.6px, transparent 0.6px);
+  background-size: 18px 18px;
+  background-position: -9px -9px;
+}
+[data-theme="dark"] body { background-image: radial-gradient(var(--line) 0.6px, transparent 0.6px); }
+
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 20px 70px;
+}
+
+.topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 30px; height: 30px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  position: relative;
+  flex-shrink: 0;
+}
+.brand-mark::before, .brand-mark::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  background: var(--ink);
+}
+.brand-mark::before { width: 14px; height: 2px; transform: translate(-50%,-50%); }
+.brand-mark::after { width: 2px; height: 14px; transform: translate(-50%,-50%); }
+.brand-name {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.brand-name span { color: var(--accent); }
+
+.target-chip {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 5px 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+
+.lede {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  margin: 0 0 24px;
+  line-height: 1.6;
+}
+.lede strong { color: var(--ink); }
+
+/* ---------------- Panel ---------------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.dropzone {
+  padding: 46px 24px;
+  text-align: center;
+  cursor: pointer;
+  border: 1.5px dashed var(--line);
+  border-radius: 4px;
+  margin: 0;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone.drag { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+.dropzone input { display: none; }
+.dropzone svg { color: var(--ink-faint); margin-bottom: 12px; }
+.dropzone h2 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+.dropzone p { margin: 0; font-size: 12.5px; color: var(--ink-faint); }
+
+/* file / result panel */
+.file-panel { padding: 20px 22px; }
+.file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.file-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 380px;
+}
+.file-reset {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  background: none; border: none; cursor: pointer;
+  text-decoration: underline;
+  flex-shrink: 0;
+}
+
+/* gauge */
+.gauge { margin-bottom: 6px; }
+.gauge-labels {
+  display: flex; justify-content: space-between;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  margin-bottom: 5px;
+}
+.gauge-track {
+  position: relative;
+  height: 10px;
+  background: var(--track);
+  border-radius: 2px;
+  overflow: visible;
+}
+.gauge-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ink-faint);
+  transition: width 0.4s ease, background 0.3s ease;
+}
+.gauge-fill.ok { background: var(--ok); }
+.gauge-fill.warn { background: var(--accent); }
+.gauge-target {
+  position: absolute;
+  top: -3px; bottom: -3px;
+  width: 2px;
+  background: var(--ink);
+}
+.gauge-target::after {
+  content: "target";
+  position: absolute;
+  top: -15px; left: 50%; transform: translateX(-50%);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.gauge-readout {
+  margin-top: 22px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 22px;
+  font-weight: 600;
+}
+.gauge-readout .unit { font-size: 13px; color: var(--ink-faint); font-weight: 400; }
+
+.btn-row { margin-top: 18px; display: flex; gap: 8px; }
+.btn {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 13.5px;
+  border: none;
+  border-radius: 3px;
+  padding: 11px 18px;
+  cursor: pointer;
+}
+.btn-primary { background: var(--accent); color: var(--accent-ink); flex: 1; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--ink-soft); }
+
+.already-ok {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--ok-soft); color: var(--ok);
+  border-radius: 3px; padding: 10px 12px;
+  font-size: 12.5px; font-weight: 600;
+  margin-top: 4px;
+}
+
+/* log */
+.log {
+  margin-top: 18px;
+  background: var(--track);
+  border-radius: 3px;
+  padding: 12px 14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+  max-height: 160px;
+  overflow-y: auto;
+}
+.log .ln { display: flex; gap: 8px; }
+.log .ln .arrow { color: var(--ink-faint); flex-shrink: 0; }
+.log .ln.hit { color: var(--ok); }
+.log .ln.miss { color: var(--ink-faint); }
+
+/* result */
+.result-banner {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 3px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.result-banner.ok { background: var(--ok-soft); color: var(--ok); }
+.result-banner.warn { background: var(--warn-soft); color: var(--warn); }
+.result-banner strong { font-family: 'IBM Plex Mono', monospace; font-size: 15px; }
+
+.foot-note {
+  margin-top: 22px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  line-height: 1.7;
+}
+
+.theme-fab {
+  position: fixed;
+  bottom: 20px; right: 20px;
+  width: 38px; height: 38px;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+
+.spinner {
+  width: 13px; height: 13px;
+  border: 2px solid var(--line); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 480px) {
+  .file-name { max-width: 55vw; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topline">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-name">PDF <span>Press</span></div>
+    </div>
+    <div class="target-chip"><span class="dot"></span> target ≤ 3.9 MB</div>
+  </div>
+
+  <p class="lede">Drop in a large PDF and it compresses each page down until the file fits under <strong>3.9 MB</strong> — trying progressively stronger settings automatically, so you don't have to guess.</p>
+
+  <div class="panel" id="mainPanel">
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept="application/pdf">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M20 16.5V19a2 2 0 01-2 2H6a2 2 0 01-2-2v-2.5"/></svg>
+      <h2>Drop a PDF here</h2>
+      <p>or click to browse — nothing uploads anywhere, it all happens in this browser tab</p>
+    </div>
+  </div>
+
+  <p class="foot-note" id="footNote">How it works: each page is redrawn at a lower resolution/quality until the whole file fits the target. This flattens text and vector content into images — great for scans and photo-heavy notes, but text stops being selectable/searchable in the output.</p>
+</div>
+
+<div class="theme-fab" id="themeFab" title="Toggle theme">
+  <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+</div>
+
+<script>
+const TARGET_BYTES = Math.floor(3.9 * 1024 * 1024);
+const BASE_SCALE = 1.6;
+const LADDER = [
+  { factor: 0.9,  quality: 0.75, label: 'pass 1 · light'      },
+  { factor: 0.75, quality: 0.60, label: 'pass 2 · light-mid'  },
+  { factor: 0.6,  quality: 0.48, label: 'pass 3 · balanced'   },
+  { factor: 0.48, quality: 0.38, label: 'pass 4 · firm'       },
+  { factor: 0.38, quality: 0.30, label: 'pass 5 · strong'     },
+  { factor: 0.3,  quality: 0.22, label: 'pass 6 · very strong'},
+  { factor: 0.24, quality: 0.16, label: 'pass 7 · maximum'    },
+];
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// ---------------- theme ----------------
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  const icon = document.getElementById('themeIcon');
+  icon.innerHTML = t === 'dark'
+    ? '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>'
+    : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+}
+let currentTheme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+applyTheme(currentTheme);
+document.getElementById('themeFab').addEventListener('click', () => {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  applyTheme(currentTheme);
+});
+
+// ---------------- helpers ----------------
+function fmtMB(bytes) { return (bytes / (1024 * 1024)).toFixed(2); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function gaugeHtml(sizeBytes, rangeMax, extraId) {
+  const targetPct = Math.min(100, (TARGET_BYTES / rangeMax) * 100);
+  const fillPct = Math.min(100, (sizeBytes / rangeMax) * 100);
+  const cls = sizeBytes <= TARGET_BYTES ? 'ok' : 'warn';
+  return `
+    <div class="gauge">
+      <div class="gauge-labels"><span>0 MB</span><span>${fmtMB(rangeMax)} MB</span></div>
+      <div class="gauge-track">
+        <div class="gauge-fill ${cls}" style="width:${fillPct}%"></div>
+        <div class="gauge-target" style="left:${targetPct}%"></div>
+      </div>
+    </div>
+    <div class="gauge-readout" id="${extraId}">${fmtMB(sizeBytes)}<span class="unit"> MB</span></div>`;
+}
+
+// ---------------- main panel state ----------------
+const mainPanel = document.getElementById('mainPanel');
+
+function renderDropzone() {
+  mainPanel.innerHTML = `
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept="application/pdf">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M20 16.5V19a2 2 0 01-2 2H6a2 2 0 01-2-2v-2.5"/></svg>
+      <h2>Drop a PDF here</h2>
+      <p>or click to browse — nothing uploads anywhere, it all happens in this browser tab</p>
+    </div>`;
+  wireDropzone();
+}
+
+function wireDropzone() {
+  const dz = document.getElementById('dropzone');
+  const input = document.getElementById('fileInput');
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault(); dz.classList.remove('drag');
+    if (e.dataTransfer.files[0]) onFileChosen(e.dataTransfer.files[0]);
+  });
+  input.addEventListener('change', () => { if (input.files[0]) onFileChosen(input.files[0]); });
+}
+wireDropzone();
+
+function onFileChosen(file) {
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+    alert('Please choose a PDF file.');
+    return;
+  }
+  renderFilePanel(file);
+}
+
+function renderFilePanel(file) {
+  const rangeMax = Math.max(file.size * 1.05, TARGET_BYTES * 1.3);
+  const alreadyOk = file.size <= TARGET_BYTES;
+
+  mainPanel.innerHTML = `
+    <div class="file-panel">
+      <div class="file-row">
+        <div class="file-name">${esc(file.name)}</div>
+        <button class="file-reset" id="resetBtn">choose different file</button>
+      </div>
+      ${gaugeHtml(file.size, rangeMax, 'sizeReadout')}
+      ${alreadyOk
+        ? `<div class="already-ok">✓ Already under 3.9 MB — nothing to do. You can still compress further if you want.</div>
+           <div class="btn-row"><button class="btn btn-ghost" id="compressAnywayBtn" style="flex:1">Compress anyway</button></div>`
+        : `<div class="btn-row"><button class="btn btn-primary" id="compressBtn">Compress to under 3.9 MB</button></div>`
+      }
+      <div id="logArea"></div>
+      <div id="resultArea"></div>
+    </div>`;
+
+  document.getElementById('resetBtn').addEventListener('click', renderDropzone);
+  const cBtn = document.getElementById('compressBtn') || document.getElementById('compressAnywayBtn');
+  if (cBtn) cBtn.addEventListener('click', () => runCompression(file, rangeMax));
+}
+
+// ---------------- compression pipeline ----------------
+async function runCompression(file, rangeMax) {
+  const logArea = document.getElementById('logArea');
+  const resultArea = document.getElementById('resultArea');
+  const btn = document.getElementById('compressBtn') || document.getElementById('compressAnywayBtn');
+  btn.disabled = true;
+  resultArea.innerHTML = '';
+  logArea.innerHTML = `<div class="log" id="log"></div>`;
+  const log = document.getElementById('log');
+
+  function addLine(text, cls) {
+    const row = document.createElement('div');
+    row.className = 'ln' + (cls ? ' ' + cls : '');
+    row.innerHTML = `<span class="arrow">›</span><span>${esc(text)}</span>`;
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  try {
+    addLine('reading file…');
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    addLine(`found ${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''}, rendering at base resolution…`);
+
+    const pageCanvases = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: BASE_SCALE });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      pageCanvases.push(canvas);
+      if (pdf.numPages > 4) addLine(`rendered page ${i} of ${pdf.numPages}`);
+    }
+
+    let finalBlob = null;
+    let finalSize = Infinity;
+    let hitTarget = false;
+
+    for (const preset of LADDER) {
+      const { jsPDF } = window.jspdf;
+      let doc = null;
+
+      for (const src of pageCanvases) {
+        const w = Math.max(1, Math.round(src.width * preset.factor));
+        const h = Math.max(1, Math.round(src.height * preset.factor));
+        const small = document.createElement('canvas');
+        small.width = w; small.height = h;
+        small.getContext('2d').drawImage(src, 0, 0, w, h);
+        const imgData = small.toDataURL('image/jpeg', preset.quality);
+
+        const pxToPt = 72 / 96;
+        const pageW = w * pxToPt;
+        const pageH = h * pxToPt;
+        const orientation = pageW > pageH ? 'l' : 'p';
+
+        if (!doc) doc = new jsPDF({ orientation, unit: 'pt', format: [pageW, pageH] });
+        else doc.addPage([pageW, pageH], orientation);
+        doc.addImage(imgData, 'JPEG', 0, 0, pageW, pageH);
+      }
+
+      const blob = doc.output('blob');
+      const under = blob.size <= TARGET_BYTES;
+      addLine(`${preset.label} → ${fmtMB(blob.size)} MB ${under ? '(fits ✓)' : '(still over)'}`, under ? 'hit' : 'miss');
+
+      finalBlob = blob;
+      finalSize = blob.size;
+      if (under) { hitTarget = true; break; }
+    }
+
+    pageCanvases.forEach(c => { c.width = 0; c.height = 0; });
+
+    showResult(file, finalBlob, finalSize, hitTarget, rangeMax);
+  } catch (e) {
+    addLine('something went wrong — try a different file.', 'miss');
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function showResult(file, blob, finalSize, hitTarget, rangeMax) {
+  const resultArea = document.getElementById('resultArea');
+  const savedPct = Math.max(0, Math.round((1 - finalSize / file.size) * 100));
+  const url = URL.createObjectURL(blob);
+  const downloadName = file.name.replace(/\.pdf$/i, '') + '-compressed.pdf';
+
+  resultArea.innerHTML = `
+    <div class="result-banner ${hitTarget ? 'ok' : 'warn'}">
+      <span>${hitTarget ? 'Fits under target' : "Couldn't get under 3.9 MB — this is the smallest this file could go"}</span>
+      <strong>${fmtMB(finalSize)} MB</strong>
+    </div>
+    ${gaugeHtml(finalSize, rangeMax, 'finalReadout')}
+    <p style="font-size:12px;color:var(--ink-faint);margin:10px 0 0">saved ${savedPct}% off the original ${fmtMB(file.size)} MB</p>
+    <div class="btn-row">
+      <a class="btn btn-primary" style="text-decoration:none;text-align:center" href="${url}" download="${downloadName}">Download compressed PDF</a>
+    </div>`;
+}
+</script>
+
+</body>
+</html>

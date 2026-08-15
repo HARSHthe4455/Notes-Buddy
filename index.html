@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notes Buddy</title>
+<link rel="icon" href="logo.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root {
+  --desk: #DCD3BF;
+  --desk-line: #C7BB9F;
+  --paper: #FBF8F0;
+  --paper-shadow: rgba(43, 38, 32, 0.16);
+  --ink: #2B2620;
+  --ink-soft: #6E6353;
+  --ink-faint: #9A9080;
+  --line: #C7BB9F;
+  --accent: #3C6E58;
+  --accent-soft: #D9E6DD;
+  --danger: #A8442E;
+  --danger-soft: #EEDAD3;
+  --sidebar: #D2C7AE;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --desk: #1C1916;
+  --desk-line: #34302A;
+  --paper: #262019;
+  --paper-shadow: rgba(0, 0, 0, 0.5);
+  --ink: #EDE5D5;
+  --ink-soft: #A79C89;
+  --ink-faint: #6E6353;
+  --line: #3A342C;
+  --accent: #74BC9C;
+  --accent-soft: #223129;
+  --danger: #D98A73;
+  --danger-soft: #3A241D;
+  --sidebar: #16130F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  min-height: 100%;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: 'Inter', sans-serif;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ============ SIDEBAR ============ */
+.sidebar {
+  width: 236px;
+  flex-shrink: 0;
+  background: var(--sidebar);
+  border-right: 1px solid var(--desk-line);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 0 6px 20px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--desk-line);
+}
+.brand svg { flex-shrink: 0; margin-top: 2px; }
+.brand-word {
+  font-family: 'Fraunces', serif;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.brand-tag {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}
+
+.folder-nav {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding: 8px 8px 4px;
+}
+
+.folder-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 8px 8px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  position: relative;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  border: 1px solid transparent;
+}
+.folder-item:hover { background: rgba(0,0,0,0.04); }
+[data-theme="dark"] .folder-item:hover { background: rgba(255,255,255,0.04); }
+.folder-item.active {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--desk-line);
+  box-shadow: 2px 2px 0 var(--paper-shadow);
+}
+.folder-tab-color {
+  width: 4px;
+  align-self: stretch;
+  border-radius: 2px;
+  flex-shrink: 0;
+  min-height: 16px;
+}
+.folder-item .folder-icon { flex-shrink: 0; opacity: 0.75; }
+.folder-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folder-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+.kebab-btn {
+  display: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.folder-item:hover .kebab-btn,
+.folder-item.active .kebab-btn { display: block; }
+.kebab-btn:hover { background: rgba(0,0,0,0.08); color: var(--ink); }
+
+.kebab-menu {
+  position: absolute;
+  right: 4px;
+  top: 34px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--paper-shadow);
+  z-index: 20;
+  min-width: 118px;
+  overflow: hidden;
+}
+.kebab-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-family: 'Inter', sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+}
+.kebab-menu button:hover { background: var(--accent-soft); }
+.kebab-menu button.danger-item { color: var(--danger); }
+.kebab-menu button.danger-item:hover { background: var(--danger-soft); }
+
+.new-folder-btn {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 8px 8px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px dashed var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+  width: 100%;
+}
+.new-folder-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.sidebar-footer {
+  border-top: 1px solid var(--desk-line);
+  padding-top: 14px;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.theme-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.switch {
+  width: 38px; height: 20px;
+  background: var(--desk-line);
+  border-radius: 3px;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 1px; left: 1px;
+  width: 16px; height: 16px;
+  background: var(--paper);
+  border-radius: 2px;
+  box-shadow: 1px 1px 0 var(--paper-shadow);
+  transition: transform 0.18s ease;
+}
+[data-theme="dark"] .switch::after { transform: translateX(18px); }
+
+/* ============ MAIN ============ */
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 30px 40px 60px;
+}
+
+.main-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.main-header h2 {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 26px;
+  margin: 0;
+}
+.main-sub {
+  color: var(--ink-faint);
+  font-size: 12.5px;
+  margin: 0 0 20px;
+}
+
+.compress-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.compress-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+
+.filter-row {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid var(--desk-line);
+  margin-bottom: 20px;
+}
+.filter-tab {
+  background: none;
+  border: none;
+  padding: 0 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-faint);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.filter-tab.active {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.dropzone {
+  border: 1.5px dashed var(--line);
+  border-radius: 4px;
+  padding: 22px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  margin-bottom: 26px;
+  background: transparent;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone:hover, .dropzone.drag {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.dropzone svg { flex-shrink: 0; color: var(--ink-soft); }
+.dropzone h3 {
+  margin: 0 0 2px;
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 15px;
+}
+.dropzone p { margin: 0; font-size: 12px; color: var(--ink-faint); }
+.dropzone input { display: none; }
+
+.no-folder-notice {
+  border: 1px solid var(--desk-line);
+  border-radius: 4px;
+  padding: 18px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  margin-bottom: 26px;
+  background: rgba(0,0,0,0.02);
+}
+[data-theme="dark"] .no-folder-notice { background: rgba(255,255,255,0.02); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 22px 18px;
+}
+
+.card {
+  background: var(--paper);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 var(--paper-shadow);
+  padding: 9px;
+  position: relative;
+  cursor: default;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.card:hover {
+  transform: rotate(0deg) translateY(-3px) !important;
+  box-shadow: 4px 6px 0 var(--paper-shadow);
+  z-index: 2;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0;
+  width: 0; height: 0;
+  border-style: solid;
+  border-width: 0 15px 15px 0;
+  border-color: transparent var(--desk) transparent transparent;
+  filter: drop-shadow(-1px 1px 1px var(--paper-shadow));
+}
+
+.card-thumb {
+  height: 104px;
+  background: var(--desk);
+  border: 1px solid var(--desk-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.card-thumb svg { color: var(--ink-faint); }
+.card-thumb.pdf svg { color: var(--danger); opacity: 0.75; }
+
+.card-name {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.3;
+  word-break: break-word;
+  margin-bottom: 2px;
+}
+.card-meta {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-faint);
+  margin-bottom: 9px;
+}
+
+.card-actions { display: flex; gap: 6px; }
+.card-actions button {
+  flex: 1;
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 6px 0;
+  cursor: pointer;
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.card-actions .btn-view:hover { border-color: var(--accent); color: var(--accent); }
+.card-actions .btn-delete { flex: 0 0 30px; }
+.card-actions .btn-delete:hover { border-color: var(--danger); color: var(--danger); }
+
+.empty {
+  padding: 60px 10px;
+  text-align: center;
+  color: var(--ink-faint);
+}
+.empty svg { margin-bottom: 10px; opacity: 0.6; }
+.empty h3 {
+  font-family: 'Fraunces', serif;
+  color: var(--ink-soft);
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.empty p { margin: 0; font-size: 12.5px; }
+
+/* ============ MODALS ============ */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(20, 17, 13, 0.55);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; padding: 20px;
+}
+.modal {
+  background: var(--paper);
+  border-radius: 3px;
+  box-shadow: 5px 5px 0 var(--paper-shadow);
+  width: 100%; max-width: 420px;
+  max-height: 88vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+}
+.modal.wide { max-width: 720px; }
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--desk-line);
+}
+.modal-header h4 {
+  font-family: 'Fraunces', serif;
+  font-size: 15px; margin: 0; word-break: break-word; padding-right: 10px;
+}
+.modal-close {
+  border: none; background: transparent; cursor: pointer; color: var(--ink-faint);
+  padding: 4px;
+}
+.modal-body { padding: 16px; }
+.modal-body.preview { padding: 0; background: var(--desk); display: flex; align-items: center; justify-content: center; }
+.modal-body.preview img { max-width: 100%; display: block; }
+.modal-body.preview iframe { width: 100%; height: 70vh; border: none; }
+
+.field-label {
+  font-size: 12px; font-weight: 500; color: var(--ink-soft);
+  margin-bottom: 6px; display: block;
+}
+.field-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 9px 10px;
+  font-size: 13.5px;
+  font-family: 'Inter', sans-serif;
+  background: var(--desk);
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+.field-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.swatch-row { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.swatch {
+  width: 26px; height: 26px;
+  border-radius: 3px;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.swatch.selected { border-color: var(--ink); }
+
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-primary, .btn-plain, .btn-danger {
+  border: none; border-radius: 3px; padding: 9px 16px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-plain { background: transparent; border: 1px solid var(--line); color: var(--ink-soft); }
+.btn-danger { background: var(--danger); color: #fff; }
+
+.confirm-text { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 18px; }
+
+/* ============ TOASTS ============ */
+.toast-wrap {
+  position: fixed; top: 18px; right: 18px;
+  display: flex; flex-direction: column; gap: 8px; z-index: 200;
+}
+.toast {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 3px 3px 0 var(--paper-shadow);
+  border-radius: 3px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  max-width: 260px;
+}
+.toast.error { border-left: 3px solid var(--danger); }
+.toast.success { border-left: 3px solid var(--accent); }
+
+.loading-row {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--ink-faint); font-size: 13px; padding: 40px 0; justify-content: center;
+}
+.spinner {
+  width: 13px; height: 13px;
+  border: 2px solid var(--line); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 720px) {
+  .shell { flex-direction: column; }
+  .sidebar {
+    width: auto; border-right: none; border-bottom: 1px solid var(--desk-line);
+    flex-direction: row; align-items: center; overflow-x: auto; padding: 12px;
+  }
+  .brand { border-bottom: none; padding: 0 10px 0 0; margin: 0; }
+  .brand-tag { display: none; }
+  .folder-nav { flex-direction: row; flex: none; overflow: visible; }
+  .section-label { display: none; }
+  .new-folder-btn { width: auto; white-space: nowrap; }
+  .sidebar-footer { border-top: none; margin: 0 0 0 8px; padding: 0; }
+  .main { padding: 20px 16px 50px; }
+}
+
+.compress-link{
+  text-decoration: none;
+  color: var(--ink-soft);
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+        <path d="M2 6.5C2 5.67 2.67 5 3.5 5H9l2 2h9.5c.83 0 1.5.67 1.5 1.5V18a1.5 1.5 0 01-1.5 1.5h-17A1.5 1.5 0 012 18V6.5z" fill="var(--accent)" opacity="0.9"/>
+      </svg>
+      <div>
+        <div class="brand-word">Notes Buddy</div>
+        <div class="brand-tag">keep what matters</div>
+      </div>
+    </div>
+
+    <div class="folder-nav" id="folderNav">
+      <div class="section-label">Folders</div>
+      <!-- folder items injected here -->
+    </div>
+
+    <button class="new-folder-btn" id="newFolderBtn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+      New folder
+    </button>
+
+    <div class="sidebar-footer">
+      <div class="theme-row">
+        <span id="themeLabel">Light</span>
+      </div>
+      <div class="switch" id="themeSwitch"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="main-header">
+      <h2 id="folderTitle">All notes</h2>
+      <button class="compress-btn" id="compressBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3M16 3h3a2 2 0 012 2v3M8 21H5a2 2 0 01-2-2v-3M16 21h3a2 2 0 002-2v-3"/></svg>
+        <a href="compress.html" class="compress-link">Compress a PDF</a>
+      </button>
+    </div>
+    <p class="main-sub" id="folderSub">Everything you've saved, across every folder.</p>
+
+    <div class="filter-row">
+      <button class="filter-tab active" data-filter="all">All</button>
+      <button class="filter-tab" data-filter="pdf">PDFs</button>
+      <button class="filter-tab" data-filter="image">Images</button>
+    </div>
+
+    <div id="uploadArea"></div>
+    <div id="content">
+      <div class="loading-row"><div class="spinner"></div> Loading your notes…</div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const K_FOLDERS = 'notesbuddy:folders';
+const K_FILES = 'notesbuddy:index';
+const K_THEME = 'notesbuddy:theme';
+const fileDataKey = (id) => `notesbuddy:file:${id}`;
+const MAX_BYTES = 4 * 1024 * 1024;
+
+const FOLDER_COLORS = ['#3C6E58', '#6C8CA6', '#B4703F', '#D1A339', '#8B5E83', '#5B6B7A', '#A8442E'];
+
+let folders = [];
+let files = [];
+let activeFolder = 'all';
+let activeFilter = 'all';
+
+// ---------------- utils ----------------
+function toast(msg, type = 'success') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  return (b / (1024 * 1024)).toFixed(1) + ' MB';
+}
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function hashRotation(id) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffff;
+  return ((h % 30) - 15) / 10; // -1.5deg to 1.5deg
+}
+
+// ---------------- theme ----------------
+async function initTheme() {
+  let theme = 'light';
+  try {
+    const res = await window.storage.get(K_THEME, false);
+    if (res && res.value) theme = res.value;
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+  } catch (e) {}
+  applyTheme(theme);
+}
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeLabel').textContent = theme === 'dark' ? 'Dark' : 'Light';
+}
+document.getElementById('themeSwitch').addEventListener('click', async () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { await window.storage.set(K_THEME, next, false); } catch (e) {}
+});
+
+// ---------------- storage ----------------
+async function loadAll() {
+  try {
+    const res = await window.storage.get(K_FOLDERS, false);
+    folders = res && res.value ? JSON.parse(res.value) : [];
+  } catch (e) { folders = []; }
+
+  try {
+    const res = await window.storage.get(K_FILES, false);
+    files = res && res.value ? JSON.parse(res.value) : [];
+  } catch (e) { files = []; }
+
+  if (folders.length === 0) {
+    folders.push({ id: 'f_' + Date.now(), name: 'General', color: FOLDER_COLORS[0], createdAt: new Date().toISOString() });
+    await saveFolders();
+  }
+}
+async function saveFolders() {
+  try { await window.storage.set(K_FOLDERS, JSON.stringify(folders), false); }
+  catch (e) { toast("Couldn't save folders", 'error'); }
+}
+async function saveFiles() {
+  try { await window.storage.set(K_FILES, JSON.stringify(files), false); }
+  catch (e) { toast("Couldn't save", 'error'); }
+}
+
+// ---------------- sidebar rendering ----------------
+function renderSidebar() {
+  const nav = document.getElementById('folderNav');
+  const allCount = files.length;
+  let html = `<div class="section-label">Folders</div>`;
+
+  html += `
+    <div class="folder-item ${activeFolder === 'all' ? 'active' : ''}" data-folder="all">
+      <span class="folder-tab-color" style="background: var(--ink-faint)"></span>
+      <svg class="folder-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a1 1 0 011-1h5l2 2h9a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V7z"/></svg>
+      <span class="folder-name">All notes</span>
+      <span class="folder-count">${allCount}</span>
+    </div>`;
+
+  folders.forEach(f => {
+    const count = files.filter(x => x.folderId === f.id).length;
+    html += `
+    <div class="folder-item ${activeFolder === f.id ? 'active' : ''}" data-folder="${f.id}">
+      <span class="folder-tab-color" style="background:${f.color}"></span>
+      <svg class="folder-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a1 1 0 011-1h5l2 2h9a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V7z"/></svg>
+      <span class="folder-name">${esc(f.name)}</span>
+      <span class="folder-count">${count}</span>
+      <button class="kebab-btn" data-kebab="${f.id}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18" r="1.3"/></svg>
+      </button>
+    </div>`;
+  });
+
+  nav.innerHTML = html;
+
+  nav.querySelectorAll('.folder-item').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.kebab-btn')) return;
+      activeFolder = el.dataset.folder;
+      activeFilter = 'all';
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      document.querySelector('.filter-tab[data-filter="all"]').classList.add('active');
+      renderAll();
+    });
+  });
+
+  nav.querySelectorAll('[data-kebab]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeKebabMenus();
+      const id = btn.dataset.kebab;
+      const menu = document.createElement('div');
+      menu.className = 'kebab-menu';
+      menu.innerHTML = `
+        <button data-act="rename">Rename</button>
+        <button data-act="color">Change color</button>
+        <button class="danger-item" data-act="delete">Delete folder</button>`;
+      btn.closest('.folder-item').appendChild(menu);
+      menu.querySelector('[data-act="rename"]').addEventListener('click', (ev) => { ev.stopPropagation(); openFolderModal('rename', id); closeKebabMenus(); });
+      menu.querySelector('[data-act="color"]').addEventListener('click', (ev) => { ev.stopPropagation(); openFolderModal('color', id); closeKebabMenus(); });
+      menu.querySelector('[data-act="delete"]').addEventListener('click', (ev) => { ev.stopPropagation(); confirmDeleteFolder(id); closeKebabMenus(); });
+    });
+  });
+}
+function closeKebabMenus() {
+  document.querySelectorAll('.kebab-menu').forEach(m => m.remove());
+}
+document.addEventListener('click', closeKebabMenus);
+
+// ---------------- folder modal (create / rename / color) ----------------
+function openFolderModal(mode, folderId) {
+  const folder = folderId ? folders.find(f => f.id === folderId) : null;
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  const title = mode === 'create' ? 'New folder' : mode === 'rename' ? 'Rename folder' : 'Change color';
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-header"><h4>${title}</h4>
+        <button class="modal-close" data-close><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal-body">
+        ${mode !== 'color' ? `
+        <label class="field-label">Folder name</label>
+        <input class="field-input" id="folderNameInput" maxlength="40" value="${folder ? esc(folder.name) : ''}" placeholder="e.g. Biology, Trip notes...">
+        ` : ''}
+        <label class="field-label">Color</label>
+        <div class="swatch-row" id="swatchRow">
+          ${FOLDER_COLORS.map(c => `<div class="swatch ${folder && folder.color === c ? 'selected' : (!folder && c === FOLDER_COLORS[0] ? 'selected' : '')}" style="background:${c}" data-color="${c}"></div>`).join('')}
+        </div>
+        <div class="modal-actions">
+          <button class="btn-plain" data-close>Cancel</button>
+          <button class="btn-primary" id="folderSaveBtn">Save</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  let selectedColor = folder ? folder.color : FOLDER_COLORS[0];
+  overlay.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      overlay.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+      sw.classList.add('selected');
+      selectedColor = sw.dataset.color;
+    });
+  });
+
+  overlay.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => overlay.remove()));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+
+  document.getElementById('folderSaveBtn').addEventListener('click', async () => {
+    const nameInput = document.getElementById('folderNameInput');
+    const name = nameInput ? nameInput.value.trim() : (folder ? folder.name : '');
+    if (mode !== 'color' && !name) { toast('Give the folder a name', 'error'); return; }
+
+    if (mode === 'create') {
+      const id = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      folders.push({ id, name, color: selectedColor, createdAt: new Date().toISOString() });
+      activeFolder = id;
+    } else if (mode === 'rename') {
+      folder.name = name;
+    } else if (mode === 'color') {
+      folder.color = selectedColor;
+    }
+    await saveFolders();
+    overlay.remove();
+    renderAll();
+    toast(mode === 'create' ? 'Folder created' : 'Saved', 'success');
+  });
+
+  if (mode !== 'color') setTimeout(() => document.getElementById('folderNameInput').focus(), 30);
+}
+document.getElementById('newFolderBtn').addEventListener('click', () => openFolderModal('create'));
+
+function confirmDeleteFolder(id) {
+  const folder = folders.find(f => f.id === id);
+  const count = files.filter(f => f.folderId === id).length;
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-header"><h4>Delete "${esc(folder.name)}"?</h4></div>
+      <div class="modal-body">
+        <p class="confirm-text">${count > 0 ? `This also deletes ${count} note${count > 1 ? 's' : ''} inside it. This can't be undone.` : `This can't be undone.`}</p>
+        <div class="modal-actions">
+          <button class="btn-plain" data-close>Cancel</button>
+          <button class="btn-danger" id="doDeleteFolder">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => overlay.remove()));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  document.getElementById('doDeleteFolder').addEventListener('click', async () => {
+    overlay.remove();
+    const toDelete = files.filter(f => f.folderId === id);
+    for (const f of toDelete) {
+      try { await window.storage.delete(fileDataKey(f.id), false); } catch (e) {}
+    }
+    files = files.filter(f => f.folderId !== id);
+    folders = folders.filter(f => f.id !== id);
+    if (activeFolder === id) activeFolder = 'all';
+    await saveFolders();
+    await saveFiles();
+    renderAll();
+    toast('Folder deleted', 'success');
+  });
+}
+
+// ---------------- filter tabs ----------------
+document.querySelectorAll('.filter-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    renderMain();
+  });
+});
+
+// ---------------- upload area ----------------
+function renderUploadArea() {
+  const area = document.getElementById('uploadArea');
+  if (activeFolder === 'all') {
+    area.innerHTML = `
+      <div class="no-folder-notice">
+        Pick a folder on the left (or create one) to add notes to it.
+      </div>`;
+    return;
+  }
+  area.innerHTML = `
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" multiple accept="application/pdf,image/*">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M20 16.5V19a2 2 0 01-2 2H6a2 2 0 01-2-2v-2.5"/></svg>
+      <div>
+        <h3>Drop a PDF or image here</h3>
+        <p>or click to browse · saved to this folder until you delete it</p>
+      </div>
+    </div>`;
+
+  const dz = document.getElementById('dropzone');
+  const input = document.getElementById('fileInput');
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('drag'); handleFiles(e.dataTransfer.files); });
+  input.addEventListener('change', (e) => { handleFiles(e.target.files); input.value = ''; });
+}
+
+function detectType(file) {
+  if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) return 'pdf';
+  if (file.type.startsWith('image/')) return 'image';
+  return null;
+}
+function readAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error('read failed'));
+    r.readAsDataURL(file);
+  });
+}
+async function handleFiles(fileList) {
+  const list = Array.from(fileList);
+  if (!list.length || activeFolder === 'all') return;
+  for (const file of list) {
+    const type = detectType(file);
+    if (!type) { toast(`${file.name} isn't a PDF or image`, 'error'); continue; }
+    if (file.size > MAX_BYTES) { toast(`${file.name} is too large (max 4 MB)`, 'error'); continue; }
+    try {
+      const dataUrl = await readAsDataURL(file);
+      const id = 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      await window.storage.set(fileDataKey(id), dataUrl, false);
+      files.unshift({ id, name: file.name, type, mime: file.type, size: file.size, date: new Date().toISOString(), folderId: activeFolder });
+      await saveFiles();
+      toast(`${file.name} saved`, 'success');
+    } catch (e) {
+      toast(`Couldn't save ${file.name}`, 'error');
+    }
+  }
+  renderMain();
+}
+
+// ---------------- main content ----------------
+function iconSvg(kind) {
+  if (kind === 'pdf') {
+    return `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>`;
+  }
+  return `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`;
+}
+
+function renderMain() {
+  const titleEl = document.getElementById('folderTitle');
+  const subEl = document.getElementById('folderSub');
+  if (activeFolder === 'all') {
+    titleEl.textContent = 'All notes';
+    subEl.textContent = "Everything you've saved, across every folder.";
+  } else {
+    const f = folders.find(x => x.id === activeFolder);
+    titleEl.textContent = f ? f.name : 'Folder';
+    const count = files.filter(x => x.folderId === activeFolder).length;
+    subEl.textContent = `${count} note${count === 1 ? '' : 's'} in this folder.`;
+  }
+
+  renderUploadArea();
+
+  let list = activeFolder === 'all' ? files.slice() : files.filter(f => f.folderId === activeFolder);
+  if (activeFilter !== 'all') list = list.filter(f => f.type === activeFilter);
+
+  const content = document.getElementById('content');
+  if (!list.length) {
+    content.innerHTML = `
+      <div class="empty">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 7a1 1 0 011-1h5l2 2h9a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V7z"/></svg>
+        <h3>Nothing here yet</h3>
+        <p>${activeFolder === 'all' ? 'Create a folder to start adding notes.' : 'Drop a file above to add your first note.'}</p>
+      </div>`;
+    return;
+  }
+
+  content.innerHTML = `<div class="grid">${list.map(cardHtml).join('')}</div>`;
+  list.forEach(f => { if (f.type === 'image') loadThumb(f.id); });
+
+  content.querySelectorAll('.btn-view').forEach(b => b.addEventListener('click', () => viewFile(b.dataset.id)));
+  content.querySelectorAll('.btn-delete').forEach(b => b.addEventListener('click', () => confirmDeleteFile(b.dataset.id)));
+}
+
+function cardHtml(f) {
+  const r = hashRotation(f.id);
+  return `
+    <div class="card" style="transform:rotate(${r}deg)">
+      <div class="card-thumb ${f.type}" id="thumb-${f.id}">${iconSvg(f.type)}</div>
+      <div class="card-name">${esc(f.name)}</div>
+      <div class="card-meta">${fmtSize(f.size)} · ${fmtDate(f.date)}</div>
+      <div class="card-actions">
+        <button class="btn-view" data-id="${f.id}">Open</button>
+        <button class="btn-delete" data-id="${f.id}" title="Delete">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg>
+        </button>
+      </div>
+    </div>`;
+}
+
+async function loadThumb(id) {
+  try {
+    const res = await window.storage.get(fileDataKey(id), false);
+    const el = document.getElementById(`thumb-${id}`);
+    if (res && res.value && el) el.innerHTML = `<img src="${res.value}" alt="">`;
+  } catch (e) {}
+}
+
+async function viewFile(id) {
+  const meta = files.find(f => f.id === id);
+  if (!meta) return;
+  try {
+    const res = await window.storage.get(fileDataKey(id), false);
+    if (!res || !res.value) throw new Error('missing');
+    const overlay = document.createElement('div');
+    overlay.className = 'overlay';
+    overlay.innerHTML = `
+      <div class="modal wide">
+        <div class="modal-header"><h4>${esc(meta.name)}</h4>
+          <button class="modal-close" data-close><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="modal-body preview">
+          ${meta.type === 'image' ? `<img src="${res.value}" alt="${esc(meta.name)}">` : `<iframe src="${res.value}"></iframe>`}
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => overlay.remove()));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  } catch (e) {
+    toast("Couldn't open that file", 'error');
+  }
+}
+
+function confirmDeleteFile(id) {
+  const meta = files.find(f => f.id === id);
+  if (!meta) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-header"><h4>Delete "${esc(meta.name)}"?</h4></div>
+      <div class="modal-body">
+        <p class="confirm-text">This can't be undone.</p>
+        <div class="modal-actions">
+          <button class="btn-plain" data-close>Cancel</button>
+          <button class="btn-danger" id="doDeleteFile">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => overlay.remove()));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  document.getElementById('doDeleteFile').addEventListener('click', async () => {
+    overlay.remove();
+    try { await window.storage.delete(fileDataKey(id), false); } catch (e) {}
+    files = files.filter(f => f.id !== id);
+    await saveFiles();
+    renderMain();
+    toast('Deleted', 'success');
+  });
+}
+
+// ---------------- init ----------------
+document.getElementById('compressBtn').addEventListener('click', () => {
+  toast('Compression coming soon', 'success');
+});
+function renderAll() { renderSidebar(); renderMain(); }
+
+(async function init() {
+  await initTheme();
+  await loadAll();
+  renderAll();
+})();
+</script>
+
+</body>
+</html>
